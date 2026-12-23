@@ -1,0 +1,1 @@
+"""Utility helpers for application startup and artifact loading."""
