@@ -1,7 +1,7 @@
 FROM python:3.11-slim
 WORKDIR /app
-COPY backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY backend/requirements-lock.txt .
+RUN pip install --no-cache-dir --only-binary=:all: -r requirements-lock.txt
 COPY backend/ ./backend/
 COPY artifacts/ ./artifacts/
 EXPOSE 8000
