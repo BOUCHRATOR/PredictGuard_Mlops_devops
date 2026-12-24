@@ -40,4 +40,4 @@ jobs:
       - name: SonarQube Cloud Analysis
         uses: SonarSource/sonarqube-scan-action@v9.0.0
         env:
-          SONAR_TOKEN: ${{ secrets.PredictGuard }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
