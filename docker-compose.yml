@@ -1,3 +1,4 @@
+
 services:
   db:
     image: mariadb:10.4
@@ -7,8 +8,8 @@ services:
     environment:
       MARIADB_DATABASE: ${MARIADB_DATABASE:-predictguard}
       MARIADB_USER: ${MARIADB_USER:-predictguard_user}
-      MARIADB_PASSWORD: ${MARIADB_PASSWORD:-PredictGuard_2026!}
-      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-PredictGuard_2026}
+      MARIADB_PASSWORD: ${MARIADB_PASSWORD:?MARIADB_PASSWORD must be set}
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:?MARIADB_ROOT_PASSWORD must be set}
     volumes:
       - mariadb_data:/var/lib/mysql
     expose:
@@ -30,7 +31,7 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: mysql+pymysql://${MARIADB_USER:-predictguard_user}:${MARIADB_PASSWORD:-PredictGuard_2026!}@db:3306/${MARIADB_DATABASE:-predictguard}
+      DATABASE_URL: mysql+pymysql://${MARIADB_USER:-predictguard_user}:${MARIADB_PASSWORD:?MARIADB_PASSWORD must be set}@db:3306/${MARIADB_DATABASE:-predictguard}
     ports:
       - "8000:8000"
     depends_on:
