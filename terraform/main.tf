@@ -240,7 +240,7 @@ resource "kubernetes_deployment_v1" "backend" {
 
         container {
           name              = "backend"
-          image             = "bouchrator/predictguard-backend:v2"
+          image = "bouchrator/predictguard-backend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
           image_pull_policy = "IfNotPresent"
 
           port {
@@ -314,7 +314,7 @@ resource "kubernetes_deployment_v1" "frontend" {
 
         container {
           name              = "frontend"
-          image             = "bouchrator/predictguard-frontend:v2"
+          image = "bouchrator/predictguard-frontend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
           image_pull_policy = "IfNotPresent"
 
           port {
