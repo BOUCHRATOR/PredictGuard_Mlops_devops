@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: backend
-          image: bouchrator/predictguard-backend:v2
+          image: bouchrator/predictguard-backend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
