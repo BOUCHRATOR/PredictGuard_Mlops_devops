@@ -10,9 +10,15 @@ terraform {
   }
 }
 
+variable "kubeconfig_path" {
+  description = "Optional path to the kubeconfig used for this cluster. If null, the Kubernetes provider uses its default configuration."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
 provider "kubernetes" {
-  config_path    = "~/.kube/config"
-  config_context = "docker-desktop"
+  config_path = var.kubeconfig_path
 }
 
 # 1. Namespace
@@ -240,7 +246,7 @@ resource "kubernetes_deployment_v1" "backend" {
 
         container {
           name              = "backend"
-          image = "bouchrator/predictguard-backend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
+          image             = "bouchrator/predictguard-backend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
           image_pull_policy = "IfNotPresent"
 
           port {
@@ -314,7 +320,7 @@ resource "kubernetes_deployment_v1" "frontend" {
 
         container {
           name              = "frontend"
-          image = "bouchrator/predictguard-frontend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
+          image             = "bouchrator/predictguard-frontend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
           image_pull_policy = "IfNotPresent"
 
           port {

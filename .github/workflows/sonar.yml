@@ -2,14 +2,7 @@
 name: PredictGuard - Tests and SonarQube
 
 on:
-  push:
-    branches:
-      - main
-      - develop
-  pull_request:
-    branches:
-      - main
-      - develop
+  workflow_dispatch:
 
 jobs:
   tests-and-analysis:
@@ -39,5 +32,9 @@ jobs:
 
       - name: SonarQube Cloud Analysis
         uses: SonarSource/sonarqube-scan-action@v9.0.0
+        with:
+          args: >-
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=300
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

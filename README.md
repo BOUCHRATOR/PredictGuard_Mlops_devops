@@ -313,3 +313,84 @@ python -m pytest tests -v
 
 The tests load the existing model and threshold artifacts. They do not train or
 modify the model.
+
+## Reproducible training and model version
+
+The exploratory notebook remains under `notebooks/`. For a repeatable training
+run from the repository root, use Python 3.10 and the backend dependencies:
+
+```powershell
+python -m ml.train
+```
+
+This command reads `data/raw/ai4i2020.csv` and saves a new, versioned model,
+threshold, and `metadata.json` under `artifacts/versions/`. The manifest records
+the dataset and artifact SHA-256 digests, split seed, parameters, library
+versions, and train/validation/test metrics. It leaves the active files at the
+root of `artifacts/` unchanged. A new model must be reviewed before it is
+promoted to the files used by the API.
+
+The current recipe retains the documented 0.3 threshold and Random Forest
+parameters. The reproducibility run on 30 December 2026 reproduced the archived
+test metrics (accuracy 0.978, precision 0.667, recall 0.706, F1 0.686; confusion
+matrix `[[1908, 24], [20, 48]]`). Its train-fit F1 is nearly 1.0, so the large
+train/test gap needs investigation before changing or promoting the model.
+These metrics describe this split and are not a guarantee of production
+performance.
+
+The `/health` response includes `model_version`, the SHA-256 digest of the
+loaded model artifact. The frontend displays its first 12 characters so a
+running service can be matched to a build or deployment record.
+
+## Container ports and delivery workflow
+
+The backend listens on port 8000. The unprivileged frontend container listens
+on port 8080; Compose publishes it on host port 3000 and Kubernetes exposes
+Service port 80 to target port 8080. Nginx proxies API paths to `backend:8000`.
+
+The main GitHub Actions workflow runs backend/ML tests and coverage, frontend
+tests/lint/build, Terraform formatting/validation, SonarCloud Quality Gate, and
+a temporary Docker Compose integration smoke test. Publishing to Docker Hub
+occurs on a push to `main` after those jobs pass, using both `latest` and the
+commit SHA. The K3s deployment job is intentionally gated by the repository
+variable `PREDICTGUARD_DEPLOY_ENABLED=true`, the `KUBE_CONFIG` Actions secret,
+and the `production` GitHub Environment. Configure required reviewers on that
+environment before enabling the variable. The deployment job updates the
+workload images to the immutable commit SHA, checks rollouts, and runs HTTPS
+smoke tests; failed rollout/smoke checks trigger a Kubernetes rollout undo.
+The current workstation kubeconfig points to loopback and cannot be used by a
+GitHub-hosted runner as-is. `KUBE_CONFIG` must identify a runner-reachable K3s
+API, or deployment must use an appropriately secured self-hosted runner.
+
+Terraform uses `kubeconfig_path` as an optional input instead of a machine
+specific path. For local commands, either rely on the default kubeconfig or
+pass a path explicitly:
+
+```powershell
+terraform -chdir=terraform plan -var "kubeconfig_path=C:/path/to/kubeconfig"
+```
+
+Terraform owns Kubernetes workload configuration but ignores image changes,
+which are managed by the CD job. Terraform state is still local and ignored by
+Git; the CI workflow therefore runs format, initialization without a backend,
+and validation, but does not run a remote plan or apply. A shared state backend
+must be chosen and configured before Terraform is used by multiple operators or
+automation.
+
+## Deployment verification status
+
+Local backend/frontend tests, frontend lint/build, Docker image builds, and
+Terraform validation have been executed as recorded in
+[`FINALIZATION_STATUS.md`](FINALIZATION_STATUS.md). An isolated local Docker
+image integration test passed for frontend HTTP, backend health, prediction,
+SHAP, and temporary MariaDB persistence. The GitHub-hosted Compose workflow has
+not yet run from this workspace, and the configured Kubernetes endpoint is
+unavailable. The workflow configuration is not evidence that GitHub Actions,
+SonarCloud, or the public Azure deployment has run successfully; verify those
+remote results after the required GitHub secrets and environment protections
+are confirmed.
+
+For a lightweight, on-demand comparison of persisted input distributions with
+the AI4I baseline, run `python -m ml.monitor_inputs --limit 1000`. This report
+is descriptive: it does not set an alert threshold or claim that model quality
+has changed.

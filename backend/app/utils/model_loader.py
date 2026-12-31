@@ -1,6 +1,7 @@
 """Load and validate the trained model and decision threshold."""
 
 import math
+import hashlib
 import pickle
 from dataclasses import dataclass
 from typing import Any
@@ -22,6 +23,7 @@ class ModelArtifacts:
     model: Any
     threshold: float
     explanation_service: Any
+    model_version: str
 
 
 def _load_artifact(path: Any, artifact_name: str) -> Any:
@@ -77,6 +79,10 @@ def load_model_artifacts() -> ModelArtifacts:
     """Load and validate the model and threshold artifacts."""
 
     model = _load_artifact(MODEL_PATH, "Model")
+    digest = hashlib.sha256()
+    with MODEL_PATH.open("rb") as model_file:
+        for chunk in iter(lambda: model_file.read(1024 * 1024), b""):
+            digest.update(chunk)
     threshold = _load_artifact(THRESHOLD_PATH, "Threshold")
     _validate_model(model)
     threshold_value = _validate_threshold(threshold)
@@ -85,4 +91,5 @@ def load_model_artifacts() -> ModelArtifacts:
         model=model,
         threshold=threshold_value,
         explanation_service=explanation_service,
+        model_version=digest.hexdigest(),
     )
