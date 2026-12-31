@@ -29,7 +29,7 @@ export function Header({ health, healthError, loading }: HeaderProps) {
         {loading
           ? 'Checking service…'
           : connected
-            ? 'Service available'
+            ? `Service available · model ${health.model_version.slice(0, 12)}`
             : healthError || 'Service unavailable'}
       </div>
     </header>

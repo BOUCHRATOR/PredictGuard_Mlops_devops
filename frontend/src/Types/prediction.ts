@@ -69,5 +69,6 @@ export interface HealthStatus {
   status: string
   api: string
   model: string
+  model_version: string
   threshold: number
 }

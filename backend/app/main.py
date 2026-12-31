@@ -9,7 +9,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from backend.app.database.connection import (
@@ -47,9 +47,12 @@ class ProjectInfoResponse(BaseModel):
 class HealthResponse(BaseModel):
     """API and model readiness status."""
 
+    model_config = ConfigDict(protected_namespaces=())
+
     status: str
     api: str
     model: str
+    model_version: str
     threshold: float = Field(ge=0, le=1)
 
 
@@ -147,6 +150,7 @@ def health(request: Request) -> HealthResponse:
         status="healthy",
         api="operational",
         model="loaded",
+        model_version=artifacts.model_version,
         threshold=artifacts.threshold,
     )
 

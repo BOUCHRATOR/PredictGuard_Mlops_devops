@@ -36,6 +36,8 @@ def test_health_endpoint():
     assert body["status"] == "healthy"
     assert body["api"] == "operational"
     assert body["model"] == "loaded"
+    assert len(body["model_version"]) == 64
+    assert all(character in "0123456789abcdef" for character in body["model_version"])
     assert body["threshold"] == 0.3
 
 
