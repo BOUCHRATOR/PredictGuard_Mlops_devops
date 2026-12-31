@@ -10,9 +10,15 @@ terraform {
   }
 }
 
+variable "kubeconfig_path" {
+  description = "Optional path to the kubeconfig used for this cluster. If null, the Kubernetes provider uses its default configuration."
+  type        = string
+  default     = null
+  nullable    = true
+}
+
 provider "kubernetes" {
-  config_path    = "~/.kube/config"
-  config_context = "docker-desktop"
+  config_path = var.kubeconfig_path
 }
 
 # 1. Namespace
