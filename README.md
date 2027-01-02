@@ -17,10 +17,10 @@ uses a trained Random Forest pipeline and does not retrain or alter the model.
 
 ## Dataset
 
-The project uses the AI4I 2020 Predictive Maintenance Dataset. The raw dataset
-is stored in `data/raw/ai4i2020.csv` and the original ZIP is retained as
-`data/raw/ai4i_dataset.zip`. The dataset contains machine operating data and
-failure labels. PredictGuard uses only the six model features listed below;
+The project uses the [UCI AI4I 2020 Predictive Maintenance Dataset](https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maint).
+The CSV file used by the project is stored at `data/raw/ai4i2020.csv`; an
+original ZIP is not present in this repository. The dataset contains machine
+operating data and failure labels. PredictGuard uses only the six model features listed below;
 failure-mode columns and identifiers are not used for inference.
 
 ## Binary classification
@@ -379,18 +379,132 @@ automation.
 
 ## Deployment verification status
 
-Local backend/frontend tests, frontend lint/build, Docker image builds, and
-Terraform validation have been executed as recorded in
-[`FINALIZATION_STATUS.md`](FINALIZATION_STATUS.md). An isolated local Docker
-image integration test passed for frontend HTTP, backend health, prediction,
-SHAP, and temporary MariaDB persistence. The GitHub-hosted Compose workflow has
-not yet run from this workspace, and the configured Kubernetes endpoint is
-unavailable. The workflow configuration is not evidence that GitHub Actions,
-SonarCloud, or the public Azure deployment has run successfully; verify those
-remote results after the required GitHub secrets and environment protections
-are confirmed.
+On 1 January 2027, the backend suite passed with 41 tests, the frontend suite
+passed with 7 tests, frontend lint/build passed, and Terraform
+`fmt -check`, `init -backend=false`, and `validate` passed. The existing Docker
+Compose stack was left running; its database was not stopped or reset.
+
+The merged commit `dae5b5f1a962ffaa93d0a458568f8df712c5d403` passed the five CI
+checks and its immutable backend/frontend tags were deployed manually to K3s
+Azure after backup verification. The public HTTPS health and prediction checks
+passed, including an invalid request returning 422 and one valid SHAP-enabled
+prediction whose record was read back from MariaDB. GitHub's `main` branch
+protection rule could not be inspected because authenticated GitHub CLI access
+was unavailable; this report does not claim that the five checks are required
+by the branch rule.
+
+K3s Azure is accessed with the explicit kubeconfig
+`C:\Users\LENOVO\.kube\config-azure`. The default `kubectl` context is
+`docker-desktop`, a separate cluster. Prometheus, kube-state-metrics, and
+Grafana are installed in namespace `monitoring`; see [Monitoring on K3s](#monitoring-on-k3s).
 
 For a lightweight, on-demand comparison of persisted input distributions with
 the AI4I baseline, run `python -m ml.monitor_inputs --limit 1000`. This report
 is descriptive: it does not set an alert threshold or claim that model quality
 has changed.
+
+## Monitoring on K3s
+
+The monitoring stack is installed in a separate namespace and does not expose
+Grafana or Prometheus through the public Ingress. Prometheus scrapes its own
+health, kube-state-metrics (limited to the `predictguard` namespace), and
+container CPU/memory from the K3s cAdvisor endpoint. Its ServiceAccount can
+read the proxy endpoint for node `vm-predictguard` only. Grafana is available
+as a read-only viewer through a localhost port-forward; it has no public
+Ingress. Prometheus uses a seven-day retention window on ephemeral Pod storage,
+so its time series are lost if that Pod is replaced.
+
+Start an SSH tunnel in one PowerShell window:
+
+```powershell
+ssh -N -L 127.0.0.1:16443:127.0.0.1:6443 azureuser@9.205.94.233
+```
+
+Then verify the Azure context and install/update the manifests from the
+repository root:
+
+```powershell
+$kubeconfig = 'C:\Users\LENOVO\.kube\config-azure'
+kubectl --kubeconfig $kubeconfig config current-context
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\monitoring\apply.ps1
+kubectl --kubeconfig $kubeconfig get pods -n monitoring
+kubectl --kubeconfig $kubeconfig top pods -n monitoring
+```
+
+Open Grafana locally in a second window:
+
+```powershell
+kubectl --kubeconfig 'C:\Users\LENOVO\.kube\config-azure' port-forward `
+  --address 127.0.0.1 service/grafana 13000:3000 -n monitoring
+```
+
+Visit `http://127.0.0.1:13000/d/predictguard-overview/predictguard-kubernetes-overview`.
+To inspect Prometheus targets, run:
+
+```powershell
+kubectl --kubeconfig 'C:\Users\LENOVO\.kube\config-azure' port-forward `
+  --address 127.0.0.1 service/prometheus 19090:9090 -n monitoring
+```
+
+Then open `http://127.0.0.1:19090/targets`.
+
+The exported dashboard is [`monitoring/predictguard-dashboard.json`](monitoring/predictguard-dashboard.json).
+The current API does not expose a Prometheus `/metrics` endpoint, so the
+dashboard reports real Kubernetes workload, readiness, restart, CPU, memory,
+replica, and scrape-target metrics. It does not claim API request counts or
+latency. A FastAPI instrumentation dependency would require a separately tested
+and published application image before those API metrics could be collected.
+
+## Immutable deployment and rollback
+
+The validated deployment tags are:
+
+```text
+bouchrator/predictguard-backend:dae5b5f1a962ffaa93d0a458568f8df712c5d403
+bouchrator/predictguard-frontend:dae5b5f1a962ffaa93d0a458568f8df712c5d403
+```
+
+The frontend image listens on `8080`; Kubernetes Service port `80` targets
+`8080`. Apply the backend and frontend manifests individually, wait for each
+rollout, and verify `/health` before proceeding. Never use `latest` for a
+deployment.
+
+```powershell
+$kubeconfig = 'C:\Users\LENOVO\.kube\config-azure'
+kubectl --kubeconfig $kubeconfig apply -f .\k8s\backend-deployment.yaml
+kubectl --kubeconfig $kubeconfig rollout status deployment/backend -n predictguard
+kubectl --kubeconfig $kubeconfig apply -f .\k8s\frontend-deployment.yaml
+kubectl --kubeconfig $kubeconfig apply -f .\k8s\frontend-service.yaml
+kubectl --kubeconfig $kubeconfig rollout status deployment/frontend -n predictguard
+kubectl --kubeconfig $kubeconfig get pods -n predictguard -o wide
+```
+
+To roll back, undo the backend/frontend Deployment revisions. The previous
+frontend image listened on port `80`, so restore the Service target port after
+the frontend rollback:
+
+```powershell
+kubectl --kubeconfig $kubeconfig rollout undo deployment/backend -n predictguard
+kubectl --kubeconfig $kubeconfig rollout undo deployment/frontend -n predictguard
+kubectl --kubeconfig $kubeconfig rollout status deployment/frontend -n predictguard
+kubectl --kubeconfig $kubeconfig patch service frontend -n predictguard --type=json `
+  -p '[{"op":"replace","path":"/spec/ports/0/targetPort","value":80}]'
+```
+
+## Terraform commands
+
+These commands validate or plan only. Review the plan before any infrastructure
+change; this project report does not authorize `apply` or `destroy`.
+
+```powershell
+terraform -chdir=terraform fmt -check -recursive
+terraform -chdir=terraform init -backend=false -lockfile=readonly
+terraform -chdir=terraform validate
+terraform -chdir=terraform plan -var "kubeconfig_path=C:/Users/LENOVO/.kube/config-azure"
+terraform -chdir=terraform destroy -var "kubeconfig_path=C:/Users/LENOVO/.kube/config-azure"
+```
+
+The editable report is [`rapport/RAPPORT_FINAL.docx`](rapport/RAPPORT_FINAL.docx),
+the PDF is [`rapport/RAPPORT_FINAL.pdf`](rapport/RAPPORT_FINAL.pdf), and the
+Markdown source is [`rapport/RAPPORT_FINAL.md`](rapport/RAPPORT_FINAL.md).
+The screen captures are indexed in [`rapport/INVENTAIRE_CAPTURES.md`](rapport/INVENTAIRE_CAPTURES.md).

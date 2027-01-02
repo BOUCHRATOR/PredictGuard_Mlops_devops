@@ -134,3 +134,17 @@ def test_invalid_input_rejection():
 
     assert response.status_code == 422
     assert response.json()["detail"] == "Invalid prediction input."
+
+
+def test_valid_prediction_succeeds_after_invalid_input():
+    invalid_input = {**VALID_INPUT, "Type": "X"}
+
+    with TestClient(app) as client:
+        invalid_response = client.post("/predict", json=invalid_input)
+        valid_response = client.post("/predict", json=VALID_INPUT)
+
+    assert invalid_response.status_code == 422
+    assert invalid_response.json()["detail"] == "Invalid prediction input."
+    assert valid_response.status_code == 200
+    assert valid_response.json()["threshold"] == 0.3
+    assert valid_response.json()["explanation"]["available"] is True
