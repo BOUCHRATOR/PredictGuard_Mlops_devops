@@ -15,10 +15,17 @@ spec:
     spec:
       containers:
         - name: backend
-          image: bouchrator/predictguard-backend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5
+          image: bouchrator/predictguard-backend:dae5b5f1a962ffaa93d0a458568f8df712c5d403
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
           env:
             - name: DATABASE_URL
               valueFrom:

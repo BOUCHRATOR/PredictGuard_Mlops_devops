@@ -108,11 +108,11 @@ resource "kubernetes_service_v1" "frontend" {
 
     port {
       port        = 80
-      target_port = 80
+      target_port = 8080
       protocol    = "TCP"
     }
 
-    type = "NodePort"
+    type = "ClusterIP"
   }
 
   wait_for_load_balancer = false
@@ -127,6 +127,10 @@ resource "kubernetes_deployment_v1" "mariadb" {
 
   spec {
     replicas = 1
+
+    strategy {
+      type = "Recreate"
+    }
 
     selector {
       match_labels = {
@@ -151,6 +155,17 @@ resource "kubernetes_deployment_v1" "mariadb" {
 
           port {
             container_port = 3306
+          }
+
+          resources {
+            requests = {
+              cpu    = "250m"
+              memory = "256Mi"
+            }
+            limits = {
+              cpu    = "1"
+              memory = "1Gi"
+            }
           }
 
           env {
@@ -201,6 +216,36 @@ resource "kubernetes_deployment_v1" "mariadb" {
             name       = "mariadb-storage"
             mount_path = "/var/lib/mysql"
           }
+
+          readiness_probe {
+            exec {
+              command = [
+                "healthcheck.sh",
+                "--connect",
+                "--innodb_initialized",
+              ]
+            }
+
+            initial_delay_seconds = 30
+            period_seconds        = 10
+            timeout_seconds       = 5
+            failure_threshold     = 6
+          }
+
+          liveness_probe {
+            exec {
+              command = [
+                "healthcheck.sh",
+                "--connect",
+                "--innodb_initialized",
+              ]
+            }
+
+            initial_delay_seconds = 60
+            period_seconds        = 20
+            timeout_seconds       = 5
+            failure_threshold     = 6
+          }
         }
 
         volume {
@@ -246,11 +291,22 @@ resource "kubernetes_deployment_v1" "backend" {
 
         container {
           name              = "backend"
-          image             = "bouchrator/predictguard-backend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
+          image             = "bouchrator/predictguard-backend:dae5b5f1a962ffaa93d0a458568f8df712c5d403"
           image_pull_policy = "IfNotPresent"
 
           port {
             container_port = 8000
+          }
+
+          resources {
+            requests = {
+              cpu    = "250m"
+              memory = "512Mi"
+            }
+            limits = {
+              cpu    = "1"
+              memory = "1Gi"
+            }
           }
 
           env {
@@ -289,6 +345,14 @@ resource "kubernetes_deployment_v1" "backend" {
   }
 
   wait_for_rollout = false
+
+  # CI/CD publishes and sets immutable SHA tags; Terraform owns the workload
+  # configuration but deliberately does not roll image tags back to an old SHA.
+  lifecycle {
+    ignore_changes = [
+      spec[0].template[0].spec[0].container[0].image,
+    ]
+  }
 }
 
 # 8. Frontend Deployment
@@ -320,11 +384,46 @@ resource "kubernetes_deployment_v1" "frontend" {
 
         container {
           name              = "frontend"
-          image             = "bouchrator/predictguard-frontend:ba0b7a35b87db7ce4806964a08f9ecfc7d4d80d5"
+          image             = "bouchrator/predictguard-frontend:dae5b5f1a962ffaa93d0a458568f8df712c5d403"
           image_pull_policy = "IfNotPresent"
 
           port {
-            container_port = 80
+            container_port = 8080
+          }
+
+          resources {
+            requests = {
+              cpu    = "50m"
+              memory = "64Mi"
+            }
+            limits = {
+              cpu    = "250m"
+              memory = "128Mi"
+            }
+          }
+
+          readiness_probe {
+            http_get {
+              path = "/"
+              port = 8080
+            }
+
+            initial_delay_seconds = 5
+            period_seconds        = 10
+            timeout_seconds       = 2
+            failure_threshold     = 3
+          }
+
+          liveness_probe {
+            http_get {
+              path = "/"
+              port = 8080
+            }
+
+            initial_delay_seconds = 10
+            period_seconds        = 20
+            timeout_seconds       = 2
+            failure_threshold     = 3
           }
         }
       }
@@ -332,5 +431,13 @@ resource "kubernetes_deployment_v1" "frontend" {
   }
 
   wait_for_rollout = false
+
+  # CI/CD publishes and sets immutable SHA tags; Terraform owns the workload
+  # configuration but deliberately does not roll image tags back to an old SHA.
+  lifecycle {
+    ignore_changes = [
+      spec[0].template[0].spec[0].container[0].image,
+    ]
+  }
 }
 

@@ -1,0 +1,186 @@
+{
+  "artifacts": {
+    "model": {
+      "file": "predictguard_model.pkl",
+      "sha256": "d6b419632d12fead5a6ffcb456e09e28a46ca743b074e7ef4e4e8043c5daf184"
+    },
+    "threshold": {
+      "file": "predictguard_threshold.pkl",
+      "sha256": "63d2eff4b2993e20b05798b30889eccc410173be598a6dd45d0b480254f685d5"
+    }
+  },
+  "created_at_utc": "2026-12-30T18:01:57.896867+00:00",
+  "dataset": {
+    "class_counts": {
+      "0": 9661,
+      "1": 339
+    },
+    "name": "UCI AI4I 2020 Predictive Maintenance Dataset",
+    "path": "data\\raw\\ai4i2020.csv",
+    "rows": 10000,
+    "sha256": "dc6630cd9b1f0f853922fad78a1b6436570d3f1ec863f1dd5c4340ac56bc8a8e"
+  },
+  "features": [
+    "Type",
+    "Air temperature [K]",
+    "Process temperature [K]",
+    "Rotational speed [rpm]",
+    "Torque [Nm]",
+    "Tool wear [min]"
+  ],
+  "metrics": {
+    "test": {
+      "accuracy": 0.978,
+      "classification_report": {
+        "0": {
+          "f1-score": 0.9886010362694301,
+          "precision": 0.9896265560165975,
+          "recall": 0.9875776397515528,
+          "support": 1932.0
+        },
+        "1": {
+          "f1-score": 0.6857142857142857,
+          "precision": 0.6666666666666666,
+          "recall": 0.7058823529411765,
+          "support": 68.0
+        },
+        "accuracy": 0.978,
+        "macro avg": {
+          "f1-score": 0.8371576609918578,
+          "precision": 0.828146611341632,
+          "recall": 0.8467299963463646,
+          "support": 2000.0
+        },
+        "weighted avg": {
+          "f1-score": 0.9783028867505551,
+          "precision": 0.9786459197786999,
+          "recall": 0.978,
+          "support": 2000.0
+        }
+      },
+      "confusion_matrix_labels_0_1": [
+        [
+          1908,
+          24
+        ],
+        [
+          20,
+          48
+        ]
+      ],
+      "f1": 0.6857142857142857,
+      "precision": 0.6666666666666666,
+      "recall": 0.7058823529411765,
+      "threshold": 0.3
+    },
+    "train_fit": {
+      "accuracy": 0.99984375,
+      "classification_report": {
+        "0": {
+          "f1-score": 0.9999191265669227,
+          "precision": 1.0,
+          "recall": 0.9998382662138121,
+          "support": 6183.0
+        },
+        "1": {
+          "f1-score": 0.9977011494252873,
+          "precision": 0.9954128440366973,
+          "recall": 1.0,
+          "support": 217.0
+        },
+        "accuracy": 0.99984375,
+        "macro avg": {
+          "f1-score": 0.998810137996105,
+          "precision": 0.9977064220183487,
+          "recall": 0.999919133106906,
+          "support": 6400.0
+        },
+        "weighted avg": {
+          "f1-score": 0.9998439232794643,
+          "precision": 0.9998444667431192,
+          "recall": 0.99984375,
+          "support": 6400.0
+        }
+      },
+      "confusion_matrix_labels_0_1": [
+        [
+          6182,
+          1
+        ],
+        [
+          0,
+          217
+        ]
+      ],
+      "f1": 0.9977011494252873,
+      "precision": 0.9954128440366973,
+      "recall": 1.0,
+      "threshold": 0.3
+    },
+    "validation": {
+      "accuracy": 0.98125,
+      "classification_report": {
+        "0": {
+          "f1-score": 0.9902912621359223,
+          "precision": 0.9909326424870466,
+          "recall": 0.9896507115135834,
+          "support": 1546.0
+        },
+        "1": {
+          "f1-score": 0.7272727272727273,
+          "precision": 0.7142857142857143,
+          "recall": 0.7407407407407407,
+          "support": 54.0
+        },
+        "accuracy": 0.98125,
+        "macro avg": {
+          "f1-score": 0.8587819947043248,
+          "precision": 0.8526091783863805,
+          "recall": 0.8651957261271621,
+          "support": 1600.0
+        },
+        "weighted avg": {
+          "f1-score": 0.9814143865842895,
+          "precision": 0.9815958086602516,
+          "recall": 0.98125,
+          "support": 1600.0
+        }
+      },
+      "confusion_matrix_labels_0_1": [
+        [
+          1530,
+          16
+        ],
+        [
+          14,
+          40
+        ]
+      ],
+      "f1": 0.7272727272727273,
+      "precision": 0.7142857142857143,
+      "recall": 0.7407407407407407,
+      "threshold": 0.3
+    }
+  },
+  "model_parameters": {
+    "class_weight": null,
+    "estimator": "RandomForestClassifier",
+    "n_estimators": 100,
+    "random_state": 42
+  },
+  "model_version": "20261230T180157Z-dc6630cd9b1f",
+  "promotion": "not_promoted; active artifacts were left untouched",
+  "split": {
+    "random_state": 42,
+    "test_size": 0.2,
+    "validation_size_of_training": 0.2
+  },
+  "target": "Machine failure",
+  "threshold": 0.3,
+  "versions": {
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "python": "3.10.11",
+    "scikit_learn": "1.6.1"
+  }
+}
